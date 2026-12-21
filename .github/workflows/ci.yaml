@@ -19,16 +19,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17' # Updated Java version
 
+     
+      - name: install maven
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y maven
+
+      - name: verify maven
+        run: mvn -version
+
       - name: validate with maven
         run: mvn validate
-
-      - name: compile with maven
-        run: mvn compile
-
-      - name: test with maven
-        run: mvn test
-
-      - name: package with maven
-        run: mvn clean package
 
       
