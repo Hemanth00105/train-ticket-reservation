@@ -1,4 +1,5 @@
 
+
 name: ci/cd pipeline to deploy to tomcat
 
 on:
@@ -11,46 +12,55 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Checkout source code
       - name: checkout code
         uses: actions/checkout@v5
 
+      # Set up Java
       - name: set-up jdk
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17' 
+          java-version: '17'
 
-     
+      # Install Maven
       - name: install maven
         run: |
           sudo apt-get update
           sudo apt-get install -y maven
 
+      # Verify Maven
       - name: verify maven
         run: mvn -version
 
+      # Validate project
       - name: validate with maven
         run: mvn validate
+
+      # Build WAR file
       - name: maven package
-        run: mvn package
+        run: mvn clean package
+
+      # Verify WAR file
       - name: verify war file
         run: ls -lh target/
-      #Deploy to tomcat
+
+      # SonarQube Scan
+      - name: SonarQube Scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONARHOST }}
+        run: |
+          mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.7.0.6970:sonar \
+            -Dsonar.projectKey=train \
+            -Dsonar.projectName=TrainBook \
+            -Dsonar.host.url="$SONAR_HOST_URL" \
+            -Dsonar.token="$SONAR_TOKEN"
+
+      # Deploy to Tomcat
       - name: deploy war to tomcat
         run: |
-
-           curl -v -u ${{ secrets.TOMCAT_USER }}:${{ secrets.TOMCAT_PASSWORD }} \
+          curl --fail --show-error \
+            -u "${{ secrets.TOMCAT_USER }}:${{ secrets.TOMCAT_PASSWORD }}" \
             -T target/TrainBook-1.0.0-SNAPSHOT.war \
             "http://${{ secrets.TOMCAT_HOST }}:8080/manager/text/deploy?path=/TrainBook&update=true"
-     #sonarqube Scan 
-     -name: SonarQube Scan
-    env: 
-         SONAR_TOKEN: ${{secrets.SONAR_TOKEN}}
-         SONARHOST: ${{secrets.SONARHOST}}
-        run: |
-            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.7.0.6970:sonar\
-               -Dsonar.projectKey=train\
-               -Dsonar.projectName=TrainBook\
-               -Dsonar .host.url="$SONARHOST" \
-               -dsonar .token="$SONAR_TOKEN" \
-
