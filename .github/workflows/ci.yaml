@@ -3,7 +3,8 @@ name: ci/cd pipeline to deploy to tomcat
 
 on:
   push:
-    branches: master
+    branches:
+      - master
 
 jobs:
   build-deploy:
@@ -16,8 +17,8 @@ jobs:
       - name: set-up jdk
         uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
-          java-version: '17' # Updated Java version
+          distribution: temurin
+          java-version: '17' 
 
      
       - name: install maven
