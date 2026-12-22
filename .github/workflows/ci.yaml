@@ -1,6 +1,6 @@
 
 
-name: CI/CD Pipeline to Deploy TrainBook to Tomcat
+name: TrainBook CI/CD Pipeline
 
 on:
   push:
@@ -10,58 +10,27 @@ on:
 
 jobs:
   build-deploy:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
 
     steps:
-      # 1. Checkout source code
       - name: Checkout Code
         uses: actions/checkout@v5
 
-      # 2. Setup Java 17 with Maven cache
-      - name: Setup JDK 17
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
-      # 3. Verify Java and Maven
-      - name: Verify Java and Maven
-        run: |
-          java -version
-          mvn -version
+      - name: Maven Build
+        run: mvn -B -ntp clean package
 
-      # 4. Validate Maven project
-      - name: Maven Validate
-        run: mvn -B -ntp validate
-
-      # 5. Build WAR with retry mechanism
-      - name: Maven Clean Package
-        run: |
-          for i in 1 2 3; do
-            echo "Build attempt $i"
-
-            if mvn -B -ntp clean package; then
-              echo "Maven build successful"
-              exit 0
-            fi
-
-            if [ "$i" -lt 3 ]; then
-              echo "Build failed. Retrying after 30 seconds..."
-              sleep 30
-            fi
-          done
-
-          echo "Maven build failed after 3 attempts"
-          exit 1
-
-      # 6. Verify WAR file
-      - name: Verify WAR File
+      - name: Verify WAR
         run: |
           ls -lh target/
           test -f target/TrainBook-1.0.0-SNAPSHOT.war
 
-      # 7. SonarQube Scan
       - name: SonarQube Scan
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -73,27 +42,17 @@ jobs:
             -Dsonar.host.url="$SONARHOST" \
             -Dsonar.token="$SONAR_TOKEN"
 
-      # 8. Deploy WAR to Tomcat
       - name: Deploy WAR to Tomcat
         env:
           TOMCAT_USER: ${{ secrets.TOMCAT_USER }}
           TOMCAT_PASSWORD: ${{ secrets.TOMCAT_PASSWORD }}
-          TOMCAT_HOST: ${{ secrets.TOMCAT_HOST }}
         run: |
-          if [ -z "$TOMCAT_HOST" ]; then
-            echo "TOMCAT_HOST secret is missing"
-            exit 1
-          fi
-
-          echo "Deploying TrainBook application..."
-
           curl --fail --show-error \
-            --connect-timeout 15 \
-            --max-time 120 \
             -u "$TOMCAT_USER:$TOMCAT_PASSWORD" \
             -T target/TrainBook-1.0.0-SNAPSHOT.war \
-            "http://${TOMCAT_HOST}:8080/manager/text/deploy?path=/TrainBook&update=true"
+            "http://localhost:8080/manager/text/deploy?path=/TrainBook&update=true"
 
-          echo "Tomcat deployment completed"
+          echo "TrainBook deployment successful"
+
 
 
