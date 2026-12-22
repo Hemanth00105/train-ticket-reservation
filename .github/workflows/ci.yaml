@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-deploy:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
       - name: checkout code
@@ -30,5 +30,26 @@ jobs:
 
       - name: validate with maven
         run: mvn validate
+      - name: maven package
+        run: mvn package
+      - name: verify war file
+        run: ls -lh target/
+      #Deploy to tomcat
+      - name: deploy war to tomcat
+        run: |
 
-      
+           curl -v -u ${{ secrets.TOMCAT_USER }}:${{ secrets.TOMCAT_PASSWORD }} \
+            -T target/TrainBook-1.0.0-SNAPSHOT.war \
+            "http://${{ secrets.TOMCAT_HOST }}:8080/manager/text/deploy?path=/TrainBook&update=true"
+     #sonarqube Scan 
+     -name: SonarQube Scan
+    env: 
+         SONAR_TOKEN: ${{secrets.SONAR_TOKEN}}
+         SONARHOST: ${{secrets.SONARHOST}}
+        run: |
+            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.7.0.6970:sonar\
+               -Dsonar.projectKey=train\
+               -Dsonar.projectName=TrainBook\
+               -Dsonar .host.url="$SONARHOST" \
+               -dsonar .token="$SONAR_TOKEN" \
+
