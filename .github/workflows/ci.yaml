@@ -76,6 +76,3 @@ jobs:
             "sudo install -o root -g root -m 644 /tmp/TrainBook.war /opt/tomcat/webapps/TrainBook.war"
 
           echo "TrainBook deployment completed successfully"
-
-      
-
