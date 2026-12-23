@@ -13,9 +13,11 @@ jobs:
     runs-on: [self-hosted, linux, x64]
 
     steps:
+      # 1. Checkout source code
       - name: Checkout Code
         uses: actions/checkout@v5
 
+      # 2. Configure Java
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
@@ -23,10 +25,23 @@ jobs:
           java-version: '17'
           cache: maven
 
+      # 3. Build WAR
       - name: Maven Build
         run: mvn -B -ntp clean package
 
-     
+      # 4. SonarQube Analysis
+      - name: SonarQube Scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONARHOST: ${{ secrets.SONARHOST }}
+        run: |
+          mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.7.0.6970:sonar \
+            -Dsonar.projectKey=train \
+            -Dsonar.projectName=TrainBook \
+            -Dsonar.host.url="$SONARHOST" \
+            -Dsonar.token="$SONAR_TOKEN"
+
+      # 5. Deploy WAR through SSH
       - name: Deploy WAR to Tomcat
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
@@ -60,31 +75,8 @@ jobs:
             "$EC2_USER@$EC2_HOST" \
             "sudo install -o root -g root -m 644 /tmp/TrainBook.war /opt/tomcat/webapps/TrainBook.war"
 
-          echo "WAR deployment completed successfully"
+          echo "TrainBook deployment completed successfully"
 
-
-      - name: SonarQube Scan
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONARHOST: ${{ secrets.SONARHOST }}
-        run: |
-          mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.7.0.6970:sonar \
-            -Dsonar.projectKey=train \
-            -Dsonar.projectName=TrainBook \
-            -Dsonar.host.url="$SONARHOST" \
-            -Dsonar.token="$SONAR_TOKEN"
-
-      - name: Deploy WAR to Tomcat
-        env:
-          TOMCAT_USER: ${{ secrets.TOMCAT_USER }}
-          TOMCAT_PASSWORD: ${{ secrets.TOMCAT_PASSWORD }}
-        run: |
-          curl --fail --show-error \
-            -u "$TOMCAT_USER:$TOMCAT_PASSWORD" \
-            -T target/TrainBook-1.0.0-SNAPSHOT.war \
-            "http://localhost:8080/manager/text/deploy?path=/TrainBook&update=true"
-
-          echo "TrainBook deployment successful"
 
 
 
