@@ -1,76 +1,61 @@
 
 
-name: TrainBook CI/CD Pipeline
+name: ci/cd pipeline to deploy to tomcat
+
 on:
   push:
     branches:
       - master
-  workflow_dispatch:
+
 jobs:
   build-deploy:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout source code
-      - name: Checkout Code
+      # Checkout source code
+      - name: checkout code
         uses: actions/checkout@v5
 
-      # 2. Configure Java
-      - name: Setup Java
+      # Set up Java
+      - name: set-up jdk
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
 
-      # 3. Build WAR
-      - name: Maven Build
-        run: mvn -B -ntp clean package
+      # Install Maven
+      - name: install maven
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y maven
 
-      # 4. SonarQube Analysis
+      # Verify Maven
+      - name: verify maven
+        run: mvn -version
+
+      # Validate project
+      - name: validate with maven
+        run: mvn validate
+
+      # Build WAR file
+      - name: maven package
+        run: mvn clean package
+
+      # Verify WAR file
+      - name: verify war file
+        run: ls -lh target/
+
+      # SonarQube Scan
       - name: SonarQube Scan
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONARHOST: ${{ secrets.SONARHOST }}
+          SONAR_HOST_URL: ${{ secrets.SONARHOST }}
         run: |
-          mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.7.0.6970:sonar \
+          mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.7.0.6970:sonar \
             -Dsonar.projectKey=train \
             -Dsonar.projectName=TrainBook \
-            -Dsonar.host.url="$SONARHOST" \
+            -Dsonar.host.url="$SONAR_HOST_URL" \
             -Dsonar.token="$SONAR_TOKEN"
 
-      # 5. Deploy WAR through SSH
-      - name: Deploy WAR to Tomcat
-        env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
-          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-        run: |
-          set -e
 
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-
-          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-
-          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
-
-          WAR_FILE=$(find target -maxdepth 1 -name '*.war' -type f | head -n 1)
-
-          if [ -z "$WAR_FILE" ]; then
-            echo "ERROR: WAR file not found"
-            exit 1
-          fi
-
-          echo "Deploying $WAR_FILE"
-
-          scp -i ~/.ssh/deploy_key \
-            "$WAR_FILE" \
-            "$EC2_USER@$EC2_HOST:/tmp/TrainBook.war"
-
-          ssh -i ~/.ssh/deploy_key \
-            "$EC2_USER@$EC2_HOST" \
-            "sudo install -o root -g root -m 644 /tmp/TrainBook.war /opt/tomcat/webapps/TrainBook.war"
-
-          echo "TrainBook deployment completed successfully"
+     
