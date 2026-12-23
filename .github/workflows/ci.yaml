@@ -26,10 +26,42 @@ jobs:
       - name: Maven Build
         run: mvn -B -ntp clean package
 
-      - name: Verify WAR
+     
+      - name: Deploy WAR to Tomcat
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
-          ls -lh target/
-          test -f target/TrainBook-1.0.0-SNAPSHOT.war
+          set -e
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+          WAR_FILE=$(find target -maxdepth 1 -name '*.war' -type f | head -n 1)
+
+          if [ -z "$WAR_FILE" ]; then
+            echo "ERROR: WAR file not found"
+            exit 1
+          fi
+
+          echo "Deploying $WAR_FILE"
+
+          scp -i ~/.ssh/deploy_key \
+            "$WAR_FILE" \
+            "$EC2_USER@$EC2_HOST:/tmp/TrainBook.war"
+
+          ssh -i ~/.ssh/deploy_key \
+            "$EC2_USER@$EC2_HOST" \
+            "sudo install -o root -g root -m 644 /tmp/TrainBook.war /opt/tomcat/webapps/TrainBook.war"
+
+          echo "WAR deployment completed successfully"
+
 
       - name: SonarQube Scan
         env:
