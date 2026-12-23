@@ -1,13 +1,11 @@
 
 
 name: TrainBook CI/CD Pipeline
-
 on:
   push:
     branches:
       - master
   workflow_dispatch:
-
 jobs:
   build-deploy:
     runs-on: [self-hosted, linux, x64]
