@@ -50,8 +50,8 @@ jobs:
             <servers>
               <server>
                 <id>nexus</id>
-                <username>${{ secrets.NEXUS_USERNAME }}</username>
-                <password>${{ secrets.NEXUS_PASSWORD }}</password>
+                <username>${{ secrets.NEXUS_USERNAME }}</admin>
+                <password>${{ secrets.NEXUS_PASSWORD }}</Hemanth#08>
               </server>
             </servers>
           </settings>
@@ -60,7 +60,7 @@ jobs:
         env:
           NEXUS_REPO_URL: ${{ secrets.NEXUS_REPO_URL }}
         run: |
-          mvn -B deploy -DaltDeploymentRepository=nexus::${NEXUS_REPO_URL}
+          mvn -B deploy -DaltDeploymentRepository=nexus::${http://54.252.23.143:8081/}
 
 
 
