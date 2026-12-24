@@ -42,25 +42,33 @@ jobs:
       - name: verify war file
         run: ls -lh target/
         
+      
       - name: Configure Maven settings.xml for Nexus
+        env:
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
         run: |
           mkdir -p ~/.m2
+
           cat > ~/.m2/settings.xml <<EOF
           <settings>
             <servers>
               <server>
                 <id>nexus</id>
-                <username>${{ secrets.NEXUS_USERNAME }}</admin>
-                <password>${{ secrets.NEXUS_PASSWORD }}</Hemanth#08>
+                <username>${NEXUS_USERNAME}</username>
+                <password>${NEXUS_PASSWORD}</password>
               </server>
             </servers>
           </settings>
           EOF
+
       - name: Upload Artifact to Nexus
         env:
           NEXUS_REPO_URL: ${{ secrets.NEXUS_REPO_URL }}
         run: |
-          mvn -B deploy -DaltDeploymentRepository=nexus::${http://54.252.23.143:8081/}
+          mvn -B deploy \
+            -DaltDeploymentRepository=nexus::${NEXUS_REPO_URL}
+
 
 
 
