@@ -1,6 +1,49 @@
+name: ci/cd pipeline to deploy to tomcat
 
- - name: Configure Maven settings.xml for Nexus
-   run: |
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout source code
+      - name: checkout code
+        uses: actions/checkout@v5
+
+      # Set up Java
+      - name: set-up jdk
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Install Maven
+      - name: install maven
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y maven
+      # Verify Maven
+      - name: verify maven
+        run: mvn -version
+
+      # Validate project
+      - name: validate with maven
+        run: mvn validate
+
+      # Build WAR file
+      - name: maven package
+        run: mvn clean package
+
+      # Verify WAR file
+      - name: verify war file
+        run: ls -lh target/
+        
+      - name: Configure Maven settings.xml for Nexus
+        run: |
           mkdir -p ~/.m2
           cat > ~/.m2/settings.xml <<EOF
           <settings>
@@ -13,8 +56,8 @@
             </servers>
           </settings>
           EOF
- - name: Upload Artifact to Nexus
-   env:
+      - name: Upload Artifact to Nexus
+        env:
           NEXUS_REPO_URL: ${{ secrets.NEXUS_REPO_URL }}
         run: |
           mvn -B deploy -DaltDeploymentRepository=nexus::${NEXUS_REPO_URL}
