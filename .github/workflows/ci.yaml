@@ -13,11 +13,11 @@
             </servers>
           </settings>
           EOF
-
  - name: Upload Artifact to Nexus
    env:
           NEXUS_REPO_URL: ${{ secrets.NEXUS_REPO_URL }}
         run: |
           mvn -B deploy -DaltDeploymentRepository=nexus::${NEXUS_REPO_URL}
+
 
 
